@@ -71,7 +71,17 @@
     if (type === "countries" && window.SUBDIVIDED[name]) {
       for (const sub of window.SUBDIVIDED[name]) keys.push(`states/${sub}`);
     }
-    const dates = keys.flatMap((k) => Store.notesFor(k).map(noteFrom)).filter(Boolean);
+    // A trip spanning New Year (Dec 2025 – Jan 2026) also counts in each
+    // later year it touches, dated Jan 1 of that year.
+    const dates = keys.flatMap((k) => Store.notesFor(k).flatMap((e) => {
+      const from = noteFrom(e);
+      if (!from) return [];
+      const out = [from];
+      if (e.to && e.to > from) {
+        for (let y = +from.slice(0, 4) + 1; y <= +e.to.slice(0, 4); y++) out.push(y + "-01-01");
+      }
+      return out;
+    }));
     return [...new Set(dates)].sort();
   };
 
@@ -389,8 +399,7 @@
       byCountry[b].length - byCountry[a].length || displayName(a).localeCompare(displayName(b)));
     placesRoot.innerHTML = "";
     if (!all.length) {
-      placesRoot.innerHTML = `<p class="passport-empty">No places yet. On the globe, click a country ` +
-        `(or press <b>📍 Add place</b>) and search for a city, region or island.</p>`;
+      placesRoot.innerHTML = `<p class="passport-empty">No places yet.</p>`;
     }
     for (const c of order) {
       const list = byCountry[c];

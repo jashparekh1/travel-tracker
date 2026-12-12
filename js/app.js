@@ -351,7 +351,7 @@
     // Places mode shows only the parks / wonders you've marked, at any zoom.
     const showParks = placesMode || viewMode === "parks" || (viewMode === "all" && zoomK >= PARK_ZOOM);
     const showLandmarks = placesMode || viewMode === "landmarks" || (viewMode === "all" && zoomK >= PARK_ZOOM);
-    const showPlaces = !Store.comparing() && (placesMode || viewMode === "all" || viewMode === "countries" || viewMode === "states");
+    const showPlaces = false; // place pins removed: they cluttered the map
     const visiblePins = [];
     function placePins(pins, type, show, wasShown) {
       if (!show && !wasShown) return;
@@ -788,13 +788,8 @@
   // One panel for a country (its status, its places, search inside it) or,
   // with country = null, a worldwide "add a place" search.
   const panel = document.getElementById("place-panel");
-  const ppSearch = document.getElementById("pp-search");
-  const ppResults = document.getElementById("pp-results");
   let panelCountry; // undefined = closed, null = worldwide, else a country name
   let panelHighlight = null;
-  let searchHits = [];
-  let searching = false;
-  let searchTimer = null;
 
   const STATUS_ORDER = ["visited", "lived", "want"];
   const CHIP_WORDS = { visited: "Been", lived: "Lived", want: "Wish" };
@@ -805,16 +800,8 @@
     const changed = panelCountry !== (country || null);
     panelCountry = country || null;
     panelHighlight = highlightId || null;
-    if (changed) {
-      ppSearch.value = "";
-      searchHits = [];
-    }
-    ppSearch.placeholder = panelCountry
-      ? `Add a place in ${displayName(panelCountry)}…`
-      : "Search any city, region or island…";
     panel.classList.add("open");
     renderPanel();
-    if (!panelCountry) ppSearch.focus();
   }
 
   function closePanel() {
@@ -873,15 +860,14 @@
       sub.textContent = "Cities, regions, islands, anywhere. Marking a place as been fills in its country.";
       statusRow.style.display = "none";
       listLabel.style.display = "none";
-      renderResults();
-      return;
+        return;
     }
 
     const mine = Store.places().filter((p) => p.country === c);
     title.innerHTML = `${flagImg("countries", c)} ${displayName(c)}`;
     const been = mine.filter((p) => BEEN(p.status)).length;
     const wish = mine.filter((p) => p.status === "want").length;
-    sub.textContent = mine.length ? `${been} been · ${wish} wish` : "No places yet. Search below to add some.";
+    sub.textContent = mine.length ? `${been} been · ${wish} wish` : "No places yet.";
 
     statusRow.style.display = "";
     if (window.SUBDIVIDED[c]) {
@@ -913,64 +899,9 @@
     }
     const hl = list.querySelector(".highlight");
     if (hl) hl.scrollIntoView({ block: "nearest" });
-    renderResults();
   }
-
-  function renderResults() {
-    ppResults.innerHTML = "";
-    if (ppSearch.value.trim().length < 2) return;
-    if (!searchHits.length) {
-      ppResults.innerHTML = `<div class="pp-empty">${searching ? "Searching…"
-        : "No matches" + (panelCountry ? ` in ${displayName(panelCountry)}` : "") + "."}</div>`;
-      return;
-    }
-    const mineById = {};
-    Store.places().forEach((p) => { mineById[p.id] = p; });
-    for (const hit of searchHits) {
-      const have = mineById[hit.id];
-      const where = [!panelCountry && hit.country && displayName(hit.country), hit.state].filter(Boolean).join(", ");
-      ppResults.appendChild(placeRow(
-        { name: hit.name, status: have && have.status, sub: [Places.kindLabel(hit.kind), where].filter(Boolean).join(" · ") },
-        ADD_WORDS,
-        (s) => {
-          const { id, ...place } = hit;
-          Store.setPlace(id, s ? { ...place, status: s } : null);
-          if (s) flyTo([hit.lon, hit.lat], Math.max(zoomK, 4));
-        },
-        () => flyTo([hit.lon, hit.lat], Math.max(zoomK, 5)),
-      ));
-    }
-  }
-
-  ppSearch.addEventListener("input", () => {
-    clearTimeout(searchTimer);
-    const q = ppSearch.value.trim();
-    searchHits = [];
-    searching = q.length >= 2;
-    renderResults();
-    if (!searching) return;
-    searchTimer = setTimeout(async () => {
-      const r = projection.rotate();
-      const hits = await Places.search(q, { country: panelCountry, near: [-r[0], -r[1]] });
-      if (hits === null || ppSearch.value.trim() !== q) return; // a newer search took over
-      searching = false;
-      searchHits = hits;
-      renderResults();
-    }, 250);
-  });
-
-  document.getElementById("btn-add-place").onclick = () => openPanel(null);
 
   // ---- map mode (countries / places) ----
-  const mapButtons = document.querySelectorAll("#map-mode button");
-  function setMapMode(mode) {
-    mapMode = mode;
-    mapButtons.forEach((b) => b.classList.toggle("active", b.dataset.map === mode));
-    recolor();
-    render();
-  }
-  mapButtons.forEach((b) => { b.onclick = () => setMapMode(b.dataset.map); });
-
   // ---- view toggle ----
   const segButtons = document.querySelectorAll("#view-toggle button");
   function setViewMode(mode) {
