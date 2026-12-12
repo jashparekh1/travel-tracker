@@ -34,3 +34,11 @@
 .rv-trip { padding: 8px 0; border-top: 1px solid #222c4a; }
 .rv-trip span { color: var(--muted); font-size: 12.5px; margin-left: 10px; }
 .rv-text { color: var(--muted); font-size: 13px; margin-top: 3px; white-space: pre-wrap; }
+.bk-progress { margin-bottom: 12px; }
+.bk-row { display: grid; grid-template-columns: 150px 1fr 130px; gap: 12px; align-items: center; padding: 5px 0; }
+.bk-row em { color: var(--muted); font-size: 12px; font-style: normal; }
+.bk-next { margin-bottom: 12px; border-color: var(--want); }
+.bk-next span { color: var(--muted); margin-left: 8px; font-size: 13px; }
+.bk-item { display: flex; align-items: center; gap: 10px; padding: 9px 4px; border-top: 1px solid #222c4a; }
+.bk-name { flex: 1; }
+.bk-item select { background: var(--panel-2); color: var(--text); border: 1px solid #2b3760; border-radius: 6px; padding: 4px 6px; }
