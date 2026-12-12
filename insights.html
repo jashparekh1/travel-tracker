@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Travels · Insights</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌍</text></svg>">
+  <link rel="stylesheet" href="css/style.css?v=30">
+  <link rel="stylesheet" href="css/insights.css?v=1">
+</head>
+<body class="page">
+  <div class="topbar">
+    <h1>🌍 My Travels</h1>
+    <div class="stats" id="stats"></div>
+    <div class="spacer"></div>
+    <a href="index.html">← Back to globe</a>
+    <a href="visited.html">Visited</a>
+    <a href="timeline.html">Timeline</a>
+  </div>
+
+  <main class="insights">
+    <div class="tabs" id="ins-tabs"></div>
+    <div id="ins-panes"></div>
+  </main>
+
+  <script src="vendor/d3.v7.min.js"></script>
+  <script src="vendor/topojson-client.min.js"></script>
+  <script src="vendor/supabase.min.js"></script>
+  <script src="js/supabase-config.js?v=2"></script>
+  <script src="data/my-travels.js?v=2"></script>
+  <script src="js/countries-meta.js?v=2"></script>
+  <script src="js/continents.js?v=7"></script>
+  <script src="js/parks.js?v=3"></script>
+  <script src="js/landmarks.js?v=2"></script>
+  <script src="js/places.js?v=1"></script>
+  <script src="js/store.js?v=10"></script>
+  <script src="js/insights.js?v=1"></script>
+  <script src="js/insights-routes.js?v=1"></script>
+  <!--PANES-->
+  <script src="js/insights-start.js?v=1"></script>
+</body>
+</html>

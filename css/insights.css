@@ -1,0 +1,10 @@
+.insights .tabs { flex-wrap: wrap; }
+.ins-hint { color: var(--muted); font-size: 13.5px; margin: 0 0 14px; }
+.ins-card { background: var(--panel); border: 1px solid #2b3760; border-radius: 12px; padding: 14px 16px; }
+.ins-empty { color: var(--muted); padding: 30px 0; text-align: center; }
+.ins-bar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.ins-map { width: 100%; height: auto; background: var(--ocean); border: 1px solid #2b3760; border-radius: 12px; }
+.ins-sphere { fill: var(--ocean); }
+.ins-land { fill: var(--land); stroke: var(--border); stroke-width: .4; }
+.ins-arc { fill: none; stroke: var(--visited); stroke-width: 1.6; stroke-opacity: .85; transition: opacity .3s; }
+.ins-dot { fill: #fff; stroke: var(--visited); stroke-width: 1.5; transition: opacity .3s; }
