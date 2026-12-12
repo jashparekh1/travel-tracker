@@ -17,3 +17,20 @@
 .badge-bar { height: 5px; background: #222c4a; border-radius: 3px; overflow: hidden; }
 .badge-bar i { display: block; height: 100%; background: var(--visited); }
 .badge-count { font-size: 11.5px; color: var(--muted); margin-top: 5px; }
+.rv-title { font-size: 22px; font-weight: 700; margin-bottom: 12px; }
+.rv-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+.rv-tile { background: var(--panel-2); border-radius: 10px; padding: 12px; }
+.rv-tile b { display: block; font-size: 22px; color: var(--visited); }
+.rv-tile span { color: var(--muted); font-size: 12px; }
+.rv-sub { margin: 18px 0 8px; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+.rv-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.rv-chips span { background: var(--panel-2); border-radius: 999px; padding: 4px 12px; font-size: 13px; }
+.rv-chips img { height: 12px; vertical-align: -1px; }
+.rv-months { display: flex; gap: 6px; align-items: flex-end; height: 80px; }
+.rv-months div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; }
+.rv-months i { width: 100%; max-width: 28px; background: #222c4a; border-radius: 3px; }
+.rv-months i.on { background: var(--visited); }
+.rv-months span { font-size: 11px; color: var(--muted); }
+.rv-trip { padding: 8px 0; border-top: 1px solid #222c4a; }
+.rv-trip span { color: var(--muted); font-size: 12.5px; margin-left: 10px; }
+.rv-text { color: var(--muted); font-size: 13px; margin-top: 3px; white-space: pre-wrap; }
