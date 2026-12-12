@@ -1,4 +1,9 @@
 // 📅 Year in review: a recap card for each year you traveled.
+// TODO: Year in review is disabled for now (felt like too much). To bring it back,
+// uncomment the code below and re-add its <script> tag in insights.html.
+// TODO: also check the CSS for it in css/insights.css.
+
+/*
 (function () {
   let year = null;
   const yearsOf = (e) => {
@@ -96,3 +101,4 @@
     root.appendChild(card);
   });
 })();
+*/

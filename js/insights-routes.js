@@ -1,5 +1,10 @@
 // ✈️ Trip lines: arcs between your trips in the order you took them, on a
 // flat world map, with a year filter and a replay button.
+// TODO: Trip lines is disabled for now (felt like too much). To bring it back,
+// uncomment the code below and re-add its <script> tag in insights.html.
+// TODO: also check the CSS for it in css/insights.css.
+
+/*
 (function () {
   let year = "all";
   let timer = null;
@@ -98,3 +103,4 @@
     };
   });
 })();
+*/
