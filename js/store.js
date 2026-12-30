@@ -10,7 +10,7 @@ window.Store = (() => {
   const KEY = "travel-tracker-overrides-v1";
   // "places" holds searched cities/regions: id -> {name, country, state,
   // lat, lon, kind, status} (an override of "none" removes one).
-  const TYPES = ["countries", "states", "parks", "landmarks", "places"];
+  const TYPES = ["countries", "states", "parks", "landmarks", "places", "treks"];
   const seed = window.SEED_TRAVELS || {};
 
   let overrides;
@@ -111,7 +111,7 @@ window.Store = (() => {
 
   function cycle(type, name) {
     if (comparing) return null; // read-only while comparing
-    const order = type === "parks" || type === "landmarks" ? CYCLE.park : CYCLE.region;
+    const order = type === "parks" || type === "landmarks" || type === "treks" ? CYCLE.park : CYCLE.region;
     // Cycle from what's shown, so a state colored by its places moves on
     // to the next status instead of repeating it.
     const next = order[(order.indexOf(get(type, name)) + 1) % order.length];
@@ -221,12 +221,14 @@ window.Store = (() => {
     const pl = places();
     const p = window.PARKS.filter((pk) => raw("parks", pk.name) === "visited").length;
     const l = window.LANDMARKS.filter((lm) => raw("landmarks", lm.name) === "visited").length;
+    const tk = (window.TREKS || []).filter((tr) => raw("treks", tr.id) === "visited").length;
     return {
       countries: c, countriesTotal: sovereign.length, territories: t,
       states: s, statesTotal: window.US_STATES.length,
       indiaStates: ind, indiaStatesTotal: window.INDIA_ALL.length,
       parks: p, parksTotal: window.PARKS.length,
       landmarks: l, landmarksTotal: window.LANDMARKS.length,
+      treks: tk, treksTotal: (window.TREKS || []).length,
       places: pl.filter((p) => BEEN(p.status)).length,
       placesWish: pl.filter((p) => p.status === "want").length,
     };
@@ -234,7 +236,7 @@ window.Store = (() => {
 
   // Merged snapshot (no nulls) — used for export and cloud pushes.
   function merged() {
-    const out = { countries: {}, states: {}, parks: {}, landmarks: {} };
+    const out = { countries: {}, states: {}, parks: {}, landmarks: {}, treks: {} };
     for (const n of Object.keys(window.COUNTRY_META)) {
       const v = raw("countries", n);
       if (v) out.countries[n] = v;
@@ -250,6 +252,10 @@ window.Store = (() => {
     for (const lm of window.LANDMARKS) {
       const v = raw("landmarks", lm.name);
       if (v) out.landmarks[lm.name] = v;
+    }
+    for (const tr of (window.TREKS || [])) {
+      const v = raw("treks", tr.id);
+      if (v) out.treks[tr.id] = v;
     }
     out.places = placesMap();
     out.notes = allNotes();

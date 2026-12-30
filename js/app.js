@@ -147,6 +147,48 @@
   landmarkPins.append("text").attr("class", "park-label")
     .attr("text-anchor", "middle").text((d) => d.name);
 
+  // Treks overlay: green GeoJSON paths + trailhead dots on top of countries.
+  const treksLayer = svg.append("g").attr("class", "treks");
+  const trekData = (window.TREKS || []).map((t) => ({
+    ...t,
+    line: { type: "LineString", coordinates: t.route.map((p) => [p[0], p[1]]) },
+    head: [t.route[0][0], t.route[0][1]],
+  }));
+  const trekPaths = treksLayer.selectAll("path.trek-path")
+    .data(trekData).join("path")
+    .attr("class", "trek-path")
+    .on("mousemove", (event, d) => {
+      const s = Store.get("treks", d.id);
+      showTooltip(event, `🥾 ${d.name}`, `${d.distanceKm} km · ${d.maxElev.toLocaleString()} m · ${STATUS_LABEL[s || "none"]}`);
+    })
+    .on("mouseout", hideTooltip)
+    .on("click", (event, d) => {
+      if (dragMoved) return;
+      hideTooltip();
+      flyTo(d.head, Math.max(zoomK, 5));
+      openCard(d, "treks");
+    });
+  const trekDots = treksLayer.selectAll("circle.trek-dot")
+    .data(trekData).join("circle")
+    .attr("class", "trek-dot")
+    .attr("r", 4.5)
+    .on("mousemove", (event, d) => {
+      const s = Store.get("treks", d.id);
+      showTooltip(event, `🥾 ${d.name}`, `${d.distanceKm} km · ${d.maxElev.toLocaleString()} m · ${STATUS_LABEL[s || "none"]}`);
+    })
+    .on("mouseout", hideTooltip)
+    .on("click", (event, d) => {
+      if (dragMoved) return;
+      hideTooltip();
+      flyTo(d.head, Math.max(zoomK, 5));
+      openCard(d, "treks");
+    });
+  const trekLabels = treksLayer.selectAll("text.trek-label")
+    .data(trekData).join("text")
+    .attr("class", "trek-label")
+    .attr("x", 8).attr("y", 3)
+    .text((d) => d.name);
+
   // My places (searched cities / regions): same pin, white dot. The data
   // join is redone on every store change (see syncPlacePins).
   const placesLayer = svg.append("g").attr("class", "places");
@@ -257,6 +299,7 @@
       // through lake cutouts and coastline fringes the state shapes don't
       // exactly cover.
       const cls = viewMode === "parks" || viewMode === "landmarks" || viewMode === "states" ? "status-none"
+        : viewMode === "treks" ? "status-none"
         : viewMode === "all" && window.SUBDIVIDED[n] ? "status-none"
         : regionClass("countries", n);
       return "country " + cls;
@@ -274,6 +317,8 @@
       (cmp ? compareClass("parks", d.name) : "st-" + (Store.get("parks", d.name) || "none")));
     landmarkPins.attr("class", (d) => "park landmark " +
       (cmp ? compareClass("landmarks", d.name) : "st-" + (Store.get("landmarks", d.name) || "none")));
+    trekPaths.attr("class", (d) => "trek-path st-" + (Store.get("treks", d.id) || "none"));
+    trekDots.attr("class", (d) => "trek-dot st-" + (Store.get("treks", d.id) || "none"));
 
     // The compare legend (with its title + exit button) replaces the
     // default legend while comparing.
@@ -351,6 +396,21 @@
     // Places mode shows only the parks / wonders you've marked, at any zoom.
     const showParks = placesMode || viewMode === "parks" || (viewMode === "all" && zoomK >= PARK_ZOOM);
     const showLandmarks = placesMode || viewMode === "landmarks" || (viewMode === "all" && zoomK >= PARK_ZOOM);
+    const showTreks = !Store.comparing() && (viewMode === "treks" || (viewMode === "all" && zoomK >= 2.2));
+    treksLayer.attr("display", showTreks ? null : "none");
+    if (showTreks) {
+      trekPaths.attr("d", (d) => path(d.line));
+      trekDots.each(function (d) {
+        const ok = d3.geoDistance(d.head, [cx, cy]) <= 1.45;
+        d._tp = ok ? projection(d.head) : null;
+      })
+        .attr("display", (d) => (d._tp ? null : "none"))
+        .attr("cx", (d) => (d._tp ? d._tp[0] : 0))
+        .attr("cy", (d) => (d._tp ? d._tp[1] : 0));
+      trekLabels
+        .attr("display", (d) => (d._tp && (viewMode === "treks" || zoomK >= 3.2) ? null : "none"))
+        .attr("transform", (d) => (d._tp ? `translate(${d._tp[0]},${d._tp[1]})` : null));
+    }
     const showPlaces = false; // place pins removed: they cluttered the map
     const visiblePins = [];
     function placePins(pins, type, show, wasShown) {
@@ -529,6 +589,7 @@
     if (mapMode === "places") return placesSub("country", n);
     if (viewMode === "parks" || viewMode === "landmarks" || viewMode === "states") return "switch to All to edit";
     if (window.SUBDIVIDED[n] && viewMode === "all") return "Click your states instead";
+    if (viewMode === "treks") return "switch to All to edit";
     return `${STATUS_LABEL[Store.get("countries", n) || "none"]} · click for places`;
   };
   // "Paris, Nice · click for places": what's pinned inside a region.
@@ -548,7 +609,7 @@
       if (dragMoved || Store.comparing()) return;
       const n = countryName(d);
       if (mapMode !== "places") {
-        if (viewMode === "parks" || viewMode === "landmarks" || viewMode === "states") return;
+        if (viewMode === "parks" || viewMode === "landmarks" || viewMode === "states" || viewMode === "treks") return;
         if (window.SUBDIVIDED[n] && viewMode === "all") return; // states handle it
       }
       hideTooltip();
@@ -603,32 +664,36 @@
   }
 
   function renderCardButton(item, type) {
-    const s = Store.get(type, item.name);
+    const key = type === "treks" ? item.id : item.name;
+    const s = Store.get(type, key);
     const cmp = !!Store.comparing();
     const bv = card.querySelector(".toggle-visited");
     const bw = card.querySelector(".toggle-wish");
     bv.disabled = bw.disabled = cmp;
-    bv.textContent = s === "visited" ? "✓ Visited" : "Mark as Visited";
+    bv.textContent = s === "visited" ? (type === "treks" ? "✓ Completed" : "✓ Visited") : (type === "treks" ? "Mark Completed" : "Mark as Visited");
     bv.classList.toggle("is-visited", s === "visited" && !cmp);
     bw.textContent = s === "want" ? "✈️ Wished" : "Mark as Wish";
     bw.classList.toggle("is-want", s === "want" && !cmp);
-    bv.onclick = () => { Store.set(type, item.name, s === "visited" ? null : "visited"); renderCardButton(item, type); };
-    bw.onclick = () => { Store.set(type, item.name, s === "want" ? null : "want"); renderCardButton(item, type); };
+    bv.onclick = () => { Store.set(type, key, s === "visited" ? null : "visited"); renderCardButton(item, type); };
+    bw.onclick = () => { Store.set(type, key, s === "want" ? null : "want"); renderCardButton(item, type); };
   }
 
   let cardCurrent = null; // {key, label} for the note button
 
   async function openCard(item, type) {
     const isPark = type === "parks";
+    const isTrek = type === "treks";
     closePanel();
     card.classList.add("open");
     const title = isPark ? item.name + " National Park" : item.name;
     card.querySelector("h3").textContent = title;
-    card.querySelector(".sub").textContent = isPark ? item.state : item.place;
-    cardCurrent = { key: `${type}/${item.name}`, label: title };
+    card.querySelector(".sub").textContent = isPark ? item.state
+      : isTrek ? `${item.region} · ${item.distanceKm} km · ${item.maxElev.toLocaleString()} m`
+      : item.place;
+    cardCurrent = { key: `${type}/${isTrek ? item.id : item.name}`, label: title };
     const photo = card.querySelector(".photo");
     photo.style.backgroundImage = "";
-    photo.textContent = isPark ? "🏞️" : "⭐";
+    photo.textContent = isPark ? "🏞️" : isTrek ? "🥾" : "⭐";
     renderCardButton(item, type);
     const url = await parkPhoto(item);
     if (url) { photo.style.backgroundImage = `url(${url})`; photo.textContent = ""; }
@@ -908,12 +973,22 @@
     viewMode = mode;
     segButtons.forEach((b) => b.classList.toggle("active", b.dataset.mode === mode));
     if (mode === "countries" || mode === "states") card.classList.remove("open"); // pins are hidden
-    if (mode === "parks" || mode === "landmarks") closePanel();
+    if (mode === "parks" || mode === "landmarks" || mode === "treks") closePanel();
     recolor();
     render();
   }
   segButtons.forEach((b) => { b.onclick = () => setViewMode(b.dataset.mode); });
   setViewMode("all");
+
+  // Deep link from Insights → Treks: index.html#trek=<id>
+  if (location.hash.startsWith("#trek=")) {
+    const id = location.hash.slice(6);
+    const t = trekData.find((x) => x.id === id);
+    if (t) {
+      setViewMode("treks");
+      setTimeout(() => { flyTo(t.head, 6); openCard(t, "treks"); }, 50);
+    }
+  }
 
   // ---- overflow menu ----
   const menuBtn = document.getElementById("btn-menu");
