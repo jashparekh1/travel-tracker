@@ -986,11 +986,11 @@ body.places-mode .legend .places-only { display: flex; }
 .place-when { font-size: 12px; color: var(--muted); white-space: nowrap; }
 
 /* ---- Globe trek overlay ---- */
-.trek-path { fill: none; stroke: #22c55e; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; opacity: .9; cursor: pointer; filter: drop-shadow(0 0 3px rgba(34, 197, 94, .65)); }
+.trek-path { fill: none; stroke: #a855f7; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; opacity: .92; cursor: pointer; filter: drop-shadow(0 0 3px rgba(168, 85, 247, .7)); }
 .trek-path.st-want { stroke: #7dd3fc; filter: drop-shadow(0 0 3px rgba(125, 211, 252, .6)); }
-.trek-path.st-none { stroke: #4ade80; stroke-dasharray: 4 3; opacity: .82; }
-.trek-dot { fill: #22c55e; stroke: #0b1020; stroke-width: 1.5; cursor: pointer; transition: r .12s; }
+.trek-path.st-none { stroke: #c084fc; stroke-dasharray: 4 3; opacity: .85; }
+.trek-dot { fill: #a855f7; stroke: #0b1020; stroke-width: 1.5; cursor: pointer; transition: r .12s; }
 .trek-dot:hover { r: 6.5; }
 .trek-dot.st-want { fill: #7dd3fc; }
-.trek-dot.st-none { fill: #4ade80; }
+.trek-dot.st-none { fill: #c084fc; }
 .trek-label { fill: #e8ecf5; font-size: 11px; font-weight: 600; paint-order: stroke; stroke: #0b1020; stroke-width: 3px; pointer-events: none; }
