@@ -67,13 +67,29 @@
     );
   }
 
+  function flagCode(type, name) {
+    if (type === "countries") return (window.COUNTRY_META[name] || [])[1] || "";
+    if (type === "states") return window.US_STATE_CODES[name] || "";
+    return "";
+  }
+
   function makeMedia(item, cls) {
     const media = document.createElement("div");
     media.className = cls;
     if (item.type === "countries" || item.type === "states") {
-      const img = flagImg(item.type, item.name, "bk-flag");
-      if (img) {
-        media.innerHTML = img;
+      const code = flagCode(item.type, item.name);
+      if (code) {
+        const img = document.createElement("img");
+        img.className = "bk-flag";
+        img.alt = "";
+        img.loading = "lazy";
+        // Local flags are 80px wide; use crisp SVG from flagcdn with local fallback.
+        img.src = `https://flagcdn.com/${code}.svg`;
+        img.onerror = () => {
+          img.onerror = null;
+          img.src = `img/flags/${code}.png`;
+        };
+        media.appendChild(img);
       } else {
         media.innerHTML = `<span class="bk-glyph">${ICON[item.type]}</span>`;
       }

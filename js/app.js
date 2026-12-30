@@ -25,7 +25,7 @@
     d3.json("data/us-states.json"),
     d3.json("data/india-states.json"),
     d3.json("data/lakes-50m.json"),
-    d3.json("data/cities.json?v=2"),
+    d3.json("data/cities.json?v=3"),
   ]);
   // Long straight edges in the map data (e.g. the US/Canada 49th parallel)
   // are stored as just two points. d3 draws great-circle arcs between
@@ -188,6 +188,9 @@
     .attr("class", "trek-label")
     .attr("x", 8).attr("y", 3)
     .text((d) => d.name);
+  const trekGroupsLayer = treksLayer.append("g").attr("class", "trek-groups");
+  const TREK_GROUP_PX = 26;
+  const TREK_GROUP_MAX_ZOOM = 9;
 
   // My places (searched cities / regions): same pin, white dot. The data
   // join is redone on every store change (see syncPlacePins).
@@ -399,17 +402,91 @@
     const showTreks = !Store.comparing() && (viewMode === "treks" || (viewMode === "all" && zoomK >= 2.2));
     treksLayer.attr("display", showTreks ? null : "none");
     if (showTreks) {
-      trekPaths.attr("d", (d) => path(d.line));
+      const visibleTreks = [];
       trekDots.each(function (d) {
         const ok = d3.geoDistance(d.head, [cx, cy]) <= 1.45;
         d._tp = ok ? projection(d.head) : null;
-      })
-        .attr("display", (d) => (d._tp ? null : "none"))
+        if (d._tp) visibleTreks.push(d);
+      });
+
+      // Cluster nearby treks into a purple count bubble when zoomed out.
+      const tGroups = [];
+      visibleTreks.sort((a, b) => (Store.get("treks", a.id) ? 0 : 1) - (Store.get("treks", b.id) ? 0 : 1));
+      for (const t of visibleTreks) {
+        const [x, y] = t._tp;
+        const g = zoomK < TREK_GROUP_MAX_ZOOM &&
+          tGroups.find((g) => Math.hypot(g.x - x, g.y - y) < TREK_GROUP_PX);
+        if (g) g.members.push(t);
+        else tGroups.push({ x, y, members: [t] });
+      }
+      const singleSet = new Set();
+      const multiTreks = [];
+      for (const g of tGroups) {
+        if (g.members.length === 1) { singleSet.add(g.members[0]); continue; }
+        g.x = d3.mean(g.members, (m) => m._tp[0]);
+        g.y = d3.mean(g.members, (m) => m._tp[1]);
+        g.lon = d3.mean(g.members, (m) => m.head[0]);
+        g.lat = d3.mean(g.members, (m) => m.head[1]);
+        g.r = 9 + Math.min(6, Math.sqrt(g.members.length) * 1.6);
+        g.done = g.members.some((m) => BEEN(Store.get("treks", m.id)));
+        const countries = new Set(g.members.map((m) => displayName(m.country)));
+        g.region = countries.size === 1 ? [...countries][0] : "";
+        multiTreks.push(g);
+      }
+
+      // Only draw paths and individual dots for unclustered treks.
+      trekPaths
+        .attr("display", (d) => (singleSet.has(d) ? null : "none"))
+        .attr("d", (d) => (singleSet.has(d) ? path(d.line) : null));
+      trekDots
+        .attr("display", (d) => (singleSet.has(d) ? null : "none"))
         .attr("cx", (d) => (d._tp ? d._tp[0] : 0))
         .attr("cy", (d) => (d._tp ? d._tp[1] : 0));
-      trekLabels
-        .attr("display", (d) => (d._tp && (viewMode === "treks" || zoomK >= 3.2) ? null : "none"))
-        .attr("transform", (d) => (d._tp ? `translate(${d._tp[0]},${d._tp[1]})` : null));
+
+      // Claim space for bubbles and single dots, then declutter trek labels.
+      for (const g of multiTreks) taken.push([g.x - g.r, g.y - g.r, g.x + g.r, g.y + g.r]);
+      for (const d of singleSet) {
+        const [x, y] = d._tp;
+        taken.push([x - 6, y - 6, x + 6, y + 6]);
+      }
+      trekLabels.each(function (d) {
+        const show = singleSet.has(d) && (viewMode === "treks" || zoomK >= 3.2);
+        if (!show) { this.setAttribute("display", "none"); return; }
+        const [x, y] = d._tp;
+        const w = measureCtx.measureText(d.name).width + 4;
+        const box = [x + 8, y - 7, x + 8 + w, y + 5];
+        if (!claim(box)) { this.setAttribute("display", "none"); return; }
+        this.setAttribute("display", null);
+        this.setAttribute("transform", `translate(${x},${y})`);
+      });
+
+      const tgNodes = trekGroupsLayer.selectAll("g.trek-group").data(multiTreks).join((enter) => {
+        const e = enter.append("g").attr("class", "trek-group");
+        e.append("circle");
+        e.append("text").attr("class", "pin-group-count").attr("text-anchor", "middle").attr("dy", "0.35em");
+        return e;
+      });
+      tgNodes
+        .attr("transform", (g) => `translate(${g.x},${g.y})`)
+        .classed("done", (g) => g.done)
+        .on("mousemove", (event, g) => {
+          const names = g.members.map((m) => "🥾 " + m.name);
+          tooltip.style.display = "block";
+          tooltip.innerHTML = `<div>${g.region || "Nearby treks"} · ${g.members.length}</div>` +
+            `<div class="sub">${names.join("<br>")}</div>`;
+          tooltip.style.left = Math.min(event.clientX + 14, width - 250) + "px";
+          tooltip.style.top = event.clientY + 14 + "px";
+        })
+        .on("mouseout", hideTooltip)
+        .on("click", (event, g) => {
+          if (dragMoved) return;
+          hideTooltip();
+          const spread = d3.max(g.members, (m) => Math.hypot(m._tp[0] - g.x, m._tp[1] - g.y)) || 1;
+          const k = Math.min(200, Math.max(zoomK * 2.5, zoomK * (TREK_GROUP_PX * 1.8) / spread, 5.5));
+          flyTo([g.lon, g.lat], k);
+        });
+      tgNodes.select("circle").attr("r", (g) => g.r);
+      tgNodes.select("text.pin-group-count").text((g) => g.members.length);
     }
     const showPlaces = false; // place pins removed: they cluttered the map
     const visiblePins = [];
@@ -519,9 +596,6 @@
         .attr("transform", (d) => (d._p ? `translate(${d._p[0]},${d._p[1]})` : null));
     }
     citiesShown = anyCities;
-
-    document.getElementById("park-hint").style.display =
-      viewMode === "all" && !showParks && !placesMode ? "block" : "none";
   }
 
   // Coalesce drag/zoom events into one render per animation frame.
@@ -541,7 +615,7 @@
   let lastTransform = d3.zoomIdentity;
 
   const zoom = d3.zoom()
-    .scaleExtent([1, 24])
+    .scaleExtent([1, 200])
     .on("start", () => { dragMoved = false; hideTooltip(); })
     .on("zoom", (event) => {
       const t = event.transform;

@@ -1,4 +1,4 @@
-// 🥾 Treks: dedicated visualizer for multi-day treks with zoomed green route
+// 🥾 Treks: dedicated visualizer for multi-day treks with zoomed purple route
 // maps, elevation profiles, waypoint labels, and completion tracking.
 (function () {
   const BEEN = Insights.BEEN;
@@ -140,7 +140,7 @@
     const hint = document.createElement("span");
     hint.className = "ins-hint";
     hint.style.margin = "0";
-    hint.textContent = "Click a trek to inspect its green route map and elevation profile.";
+    hint.textContent = "Click a trek to inspect its purple route map and elevation profile.";
     const seg = document.createElement("div");
     seg.className = "seg";
     [["all", "All"], ["visited", "Completed"], ["want", "Wishlist"]].forEach(([k, label]) => {
@@ -158,7 +158,7 @@
     if (sel) {
       const st = Store.get("treks", sel.id);
       const det = document.createElement("div");
-      det.className = "ins-card trk-detail";
+      det.className = "ins-card trk-detail" + (st ? " st-" + st : "");
       det.innerHTML =
         `<div class="trk-detail-head">` +
         `<div><div class="trk-detail-title">${flagImg("countries", sel.country)} ${sel.name}</div>` +
