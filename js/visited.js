@@ -293,17 +293,9 @@
     }
     passportRoot.innerHTML = "";
 
-    const byType = {};
-    got.forEach((p) => { byType[p.type] = (byType[p.type] || 0) + 1; });
-    const years = got.flatMap((p) => p.dates.map((d) => d.slice(0, 4))).sort();
     const cover = document.createElement("div");
     cover.className = "passport-cover";
-    cover.innerHTML =
-      `<div class="crest">🌍</div><div><div class="cover-title">Passport</div>` +
-      `<div class="cover-sub">${got.length} stamp${got.length === 1 ? "" : "s"}` +
-      Object.keys(TYPE_WORD).filter((t) => byType[t])
-        .map((t) => ` · ${byType[t]} ${TYPE_WORD[t][byType[t] === 1 ? 0 : 1]}`).join("") +
-      (years.length ? ` · since ${years[0]}` : "") + `</div></div>`;
+    cover.innerHTML = `<div class="crest">🌍</div><div><div class="cover-title">Passport</div></div>`;
     passportRoot.appendChild(cover);
 
     if (!got.length) {
