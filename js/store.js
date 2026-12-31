@@ -524,6 +524,7 @@ window.Store = (() => {
       indiaStates: count("states", window.INDIA_ALL),
       parks: count("parks", window.PARKS.map((p) => p.name)),
       landmarks: count("landmarks", window.LANDMARKS.map((l) => l.name)),
+      treks: count("treks", (window.TREKS || []).map((t) => t.id)),
     };
   }
 

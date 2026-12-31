@@ -154,13 +154,16 @@
     line: { type: "LineString", coordinates: t.route.map((p) => [p[0], p[1]]) },
     head: [t.route[0][0], t.route[0][1]],
   }));
+  const trekHover = (event, d) => {
+    const sub = Store.comparing()
+      ? `${d.distanceKm} km · ${d.maxElev.toLocaleString()} m · ${compareSub("treks", d.id)}`
+      : `${d.distanceKm} km · ${d.maxElev.toLocaleString()} m · ${STATUS_LABEL[Store.get("treks", d.id) || "none"]}`;
+    showTooltip(event, `🥾 ${d.name}`, sub);
+  };
   const trekPaths = treksLayer.selectAll("path.trek-path")
     .data(trekData).join("path")
     .attr("class", "trek-path")
-    .on("mousemove", (event, d) => {
-      const s = Store.get("treks", d.id);
-      showTooltip(event, `🥾 ${d.name}`, `${d.distanceKm} km · ${d.maxElev.toLocaleString()} m · ${STATUS_LABEL[s || "none"]}`);
-    })
+    .on("mousemove", trekHover)
     .on("mouseout", hideTooltip)
     .on("click", (event, d) => {
       if (dragMoved) return;
@@ -172,10 +175,7 @@
     .data(trekData).join("circle")
     .attr("class", "trek-dot")
     .attr("r", 4.5)
-    .on("mousemove", (event, d) => {
-      const s = Store.get("treks", d.id);
-      showTooltip(event, `🥾 ${d.name}`, `${d.distanceKm} km · ${d.maxElev.toLocaleString()} m · ${STATUS_LABEL[s || "none"]}`);
-    })
+    .on("mousemove", trekHover)
     .on("mouseout", hideTooltip)
     .on("click", (event, d) => {
       if (dragMoved) return;
@@ -320,8 +320,10 @@
       (cmp ? compareClass("parks", d.name) : "st-" + (Store.get("parks", d.name) || "none")));
     landmarkPins.attr("class", (d) => "park landmark " +
       (cmp ? compareClass("landmarks", d.name) : "st-" + (Store.get("landmarks", d.name) || "none")));
-    trekPaths.attr("class", (d) => "trek-path st-" + (Store.get("treks", d.id) || "none"));
-    trekDots.attr("class", (d) => "trek-dot st-" + (Store.get("treks", d.id) || "none"));
+    trekPaths.attr("class", (d) => "trek-path " +
+      (cmp ? compareClass("treks", d.id) : "st-" + (Store.get("treks", d.id) || "none")));
+    trekDots.attr("class", (d) => "trek-dot " +
+      (cmp ? compareClass("treks", d.id) : "st-" + (Store.get("treks", d.id) || "none")));
 
     // The compare legend (with its title + exit button) replaces the
     // default legend while comparing.
@@ -334,7 +336,9 @@
       // Tallies for whatever the current view is showing.
       const cc = Store.compareCounts();
       const cat = viewMode === "parks" ? cc.parks
-        : viewMode === "landmarks" ? cc.landmarks : cc.countries;
+        : viewMode === "landmarks" ? cc.landmarks
+        : viewMode === "treks" ? cc.treks
+        : cc.countries;
       const shown = viewMode === "states" ? cc.states : cat;
       document.getElementById("cmp-count-both").textContent = shown.both;
       document.getElementById("cmp-count-a").textContent = shown.a;
@@ -342,6 +346,7 @@
       document.getElementById("cmp-unit").textContent =
         viewMode === "parks" ? "counting national parks"
         : viewMode === "landmarks" ? "counting wonders"
+        : viewMode === "treks" ? "counting treks"
         : viewMode === "states" ? "counting US states"
         : `counting countries · US states: ${cc.states.both} both, ${cc.states.a} / ${cc.states.b} only`;
     }
@@ -392,7 +397,7 @@
     // Places mode shows only the parks / wonders you've marked, at any zoom.
     const showParks = placesMode || viewMode === "parks" || (viewMode === "all" && zoomK >= PARK_ZOOM);
     const showLandmarks = placesMode || viewMode === "landmarks" || (viewMode === "all" && zoomK >= PARK_ZOOM);
-    const showTreks = !Store.comparing() && (viewMode === "treks" || (viewMode === "all" && zoomK >= 2.2));
+    const showTreks = viewMode === "treks" || (!Store.comparing() && viewMode === "all" && zoomK >= 2.2);
     treksLayer.attr("display", showTreks ? null : "none");
     if (showTreks) {
       const visibleTreks = [];
@@ -421,7 +426,9 @@
         g.lon = d3.mean(g.members, (m) => m.head[0]);
         g.lat = d3.mean(g.members, (m) => m.head[1]);
         g.r = 9 + Math.min(6, Math.sqrt(g.members.length) * 1.6);
-        g.done = g.members.some((m) => BEEN(Store.get("treks", m.id)));
+        g.done = Store.comparing()
+          ? g.members.some((m) => Store.compareStatus("treks", m.id))
+          : g.members.some((m) => BEEN(Store.get("treks", m.id)));
         const countries = new Set(g.members.map((m) => displayName(m.country)));
         g.region = countries.size === 1 ? [...countries][0] : "";
         multiTreks.push(g);
