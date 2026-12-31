@@ -106,8 +106,11 @@
   }
 
   // ---- countries tab: sovereign countries first, territories below ----
+  // US territories (Puerto Rico, American Samoa) live under States instead.
+  const usExtras = new Set(window.US_EXTRAS);
   const byContinent = {};
   for (const [name, meta] of Object.entries(window.COUNTRY_META)) {
+    if (!meta[2] && usExtras.has(name)) continue;
     const bucket = (byContinent[meta[0]] = byContinent[meta[0]] || { sov: [], terr: [] });
     (meta[2] ? bucket.sov : bucket.terr).push(name);
   }

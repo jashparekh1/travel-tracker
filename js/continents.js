@@ -3,7 +3,7 @@
 // that one.
 
 // The 50 US states (denominator for the "states visited" stat).
-// DC and Puerto Rico are on the map and clickable, just not counted here.
+// DC, Puerto Rico, and American Samoa are on the map and clickable, just not counted here.
 window.US_STATES = [
   "Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado",
   "Connecticut", "Delaware", "Florida", "Georgia", "Hawaii", "Idaho", "Illinois",
@@ -14,7 +14,7 @@ window.US_STATES = [
   "Rhode Island", "South Carolina", "South Dakota", "Tennessee", "Texas", "Utah",
   "Vermont", "Virginia", "Washington", "West Virginia", "Wisconsin", "Wyoming",
 ];
-window.US_EXTRAS = ["District of Columbia", "Puerto Rico"];
+window.US_EXTRAS = ["American Samoa", "District of Columbia", "Puerto Rico"];
 
 // India: 28 states + 8 union territories (geometry in data/india-states.json,
 // built by scripts/build-india-states.py). Both lists count toward the
@@ -59,7 +59,7 @@ window.US_STATE_CODES = {
   "South Dakota": "us-sd", "Tennessee": "us-tn", "Texas": "us-tx",
   "Utah": "us-ut", "Vermont": "us-vt", "Virginia": "us-va",
   "Washington": "us-wa", "West Virginia": "us-wv", "Wisconsin": "us-wi",
-  "Wyoming": "us-wy", "District of Columbia": "us-dc", "Puerto Rico": "pr",
+  "Wyoming": "us-wy", "American Samoa": "as", "District of Columbia": "us-dc", "Puerto Rico": "pr",
 };
 
 // Note dates are "YYYY-MM" months. Old entries used {when} instead of {from}.
