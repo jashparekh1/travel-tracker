@@ -52,9 +52,9 @@
           type: "countries", name: n, label: displayName(n),
           sub: COUNTRY_META[n][0] || "",
         })),
-      ALL_STATES.map((n) => ({
+      US_STATES.map((n) => ({
         type: "states", name: n, label: n,
-        sub: INDIA_ALL.includes(n) ? "India" : "United States",
+        sub: "United States",
       })),
       PARKS.map((p) => ({
         type: "parks", name: p.name, label: p.name,

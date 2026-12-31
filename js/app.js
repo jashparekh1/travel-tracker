@@ -335,22 +335,15 @@
       const cc = Store.compareCounts();
       const cat = viewMode === "parks" ? cc.parks
         : viewMode === "landmarks" ? cc.landmarks : cc.countries;
-      const statesCat = {
-        both: cc.states.both + cc.indiaStates.both,
-        a: cc.states.a + cc.indiaStates.a,
-        b: cc.states.b + cc.indiaStates.b,
-      };
-      const shown = viewMode === "states" ? statesCat : cat;
+      const shown = viewMode === "states" ? cc.states : cat;
       document.getElementById("cmp-count-both").textContent = shown.both;
       document.getElementById("cmp-count-a").textContent = shown.a;
       document.getElementById("cmp-count-b").textContent = shown.b;
       document.getElementById("cmp-unit").textContent =
         viewMode === "parks" ? "counting national parks"
         : viewMode === "landmarks" ? "counting wonders"
-        : viewMode === "states" ? `counting states · US: ${cc.states.both} both, ${cc.states.a} / ${cc.states.b} only` +
-          ` · India: ${cc.indiaStates.both} both, ${cc.indiaStates.a} / ${cc.indiaStates.b} only`
-        : `counting countries · US states: ${cc.states.both} both, ${cc.states.a} / ${cc.states.b} only` +
-          ` · India: ${cc.indiaStates.both} both, ${cc.indiaStates.a} / ${cc.indiaStates.b} only`;
+        : viewMode === "states" ? "counting US states"
+        : `counting countries · US states: ${cc.states.both} both, ${cc.states.a} / ${cc.states.b} only`;
     }
     updateStats();
     if (panelCountry !== undefined) renderPanel();

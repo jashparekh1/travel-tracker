@@ -29,7 +29,7 @@
 
     // Wishlist stats
     const wishCountries = wishOf("countries", sovereign);
-    const wishStates = wishOf("states", ALL_STATES);
+    const wishStates = wishOf("states", US_STATES);
     const wishParks = wishOf("parks", PARKS.map((p) => p.name));
     const wishWonders = wishOf("landmarks", LANDMARKS.map((l) => l.name));
     const wishTotal = wishCountries.length + wishStates.length + wishParks.length + wishWonders.length;
