@@ -50,7 +50,8 @@
         .filter((n) => !SUBDIVIDED[n])
         .map((n) => ({
           type: "countries", name: n, label: displayName(n),
-          sub: COUNTRY_META[n][0] || "",
+          sub: n === "Antarctica" ? "" : (COUNTRY_META[n][0] || ""),
+          cat: n === "Antarctica" ? "Continent" : LABEL.countries,
         })),
       US_STATES.map((n) => ({
         type: "states", name: n, label: n,
@@ -151,7 +152,7 @@
       body.innerHTML =
         `<div class="bk-hero-eyebrow">✈️ Next up <span class="bk-pill ${cd.cls}">${cd.text}</span></div>` +
         `<div class="bk-hero-title"></div>` +
-        `<div class="bk-hero-sub">${LABEL[next.type]}${next.sub ? " · " + next.sub : ""}</div>`;
+        `<div class="bk-hero-sub">${next.cat || LABEL[next.type]}${next.sub ? " · " + next.sub : ""}</div>`;
       body.querySelector(".bk-hero-title").textContent = next.label;
       const goBtn = document.createElement("button");
       goBtn.className = "btn small bk-done-btn";
@@ -166,8 +167,8 @@
     const prog = document.createElement("div");
     prog.className = "bk-stats";
     prog.innerHTML = ROWS.map(([t, label]) => {
-      const w = wish.filter((p) => p.type === t).length;
-      const d = done.filter((p) => p.type === t).length;
+      const w = wish.filter((p) => p.type === t && (t !== "countries" || p.name !== "Antarctica")).length;
+      const d = done.filter((p) => p.type === t && (t !== "countries" || p.name !== "Antarctica")).length;
       const pct = d + w ? Math.round((d / (d + w)) * 100) : 0;
       return `<div class="bk-stat">` +
         `<div class="bk-stat-top"><span>${ICON[t]} ${label}</span><b>${pct}%</b></div>` +
@@ -220,9 +221,11 @@
       keys.forEach((k) => groups.push([k, buckets.get(k)]));
     } else {
       for (const [t, label] of ROWS) {
-        const list = wish.filter((p) => p.type === t);
+        const list = wish.filter((p) => p.type === t && (t !== "countries" || p.name !== "Antarctica"));
         if (list.length) groups.push([`${ICON[t]} ${label}`, list]);
       }
+      const conts = wish.filter((p) => p.name === "Antarctica");
+      if (conts.length) groups.push(["🧊 Continents", conts]);
     }
 
     // ---- Render grouped card grids ----
@@ -239,7 +242,7 @@
         const media = makeMedia(p, "bk-media");
         const tag = document.createElement("span");
         tag.className = "bk-cat";
-        tag.textContent = LABEL[p.type];
+        tag.textContent = p.cat || LABEL[p.type];
         media.appendChild(tag);
         card.appendChild(media);
 
