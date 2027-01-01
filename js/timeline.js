@@ -235,6 +235,8 @@
     for (const s of segments) (byYear[s.year] = byYear[s.year] || []).push(s);
     const activeYear = window._tlYear || "all";
     const years = allYears.filter((y) => activeYear === "all" || y === activeYear);
+    const visibleKeys = [...new Set(years.flatMap((y) => byYear[y].flatMap((s) => s.keys)))];
+    renderJournalMap(visibleKeys, activeYear);
 
     for (const year of years) {
       const list = byYear[year].sort((a, b) => a.sort.localeCompare(b.sort));
@@ -293,6 +295,85 @@
   }
 
   document.getElementById("btn-export").onclick = () => Store.exportFile();
+
+  // ---- reactive year map ----
+  let mapGeoPromise = null;
+  let mapState = null; // { world, coords }
+  function loadMapGeo() {
+    if (mapGeoPromise) return mapGeoPromise;
+    mapGeoPromise = Promise.all([
+      d3.json("data/countries-50m.json"),
+      d3.json("data/us-states.json"),
+      d3.json("data/india-states.json"),
+    ]).then(([world, us, india]) => {
+      const centroid = (f) => {
+        const g = f.geometry;
+        if (g.type !== "MultiPolygon") return d3.geoCentroid(f);
+        let best = null, area = -1;
+        for (const poly of g.coordinates) {
+          const pf = { type: "Feature", geometry: { type: "Polygon", coordinates: poly } };
+          const a = d3.geoArea(pf);
+          if (a > area) { area = a; best = pf; }
+        }
+        return d3.geoCentroid(best);
+      };
+      const coords = {};
+      for (const f of topojson.feature(world, world.objects.countries).features) {
+        coords["countries/" + f.properties.name] = centroid(f);
+      }
+      for (const f of us.features.concat(india.features)) {
+        coords["states/" + f.properties.name] = centroid(f);
+      }
+      for (const p of window.PARKS) coords["parks/" + p.name] = [p.lon, p.lat];
+      for (const l of window.LANDMARKS) coords["landmarks/" + l.name] = [l.lon, l.lat];
+      mapState = { world, coords };
+      return mapState;
+    });
+    return mapGeoPromise;
+  }
+
+  function plainName(key) {
+    const [type, ...rest] = key.split("/");
+    const n = rest.join("/");
+    if (type === "countries") return displayName(n);
+    if (type === "places") {
+      const p = Store.places().find((x) => x.id === n);
+      return p ? p.name : "Saved place";
+    }
+    return n;
+  }
+
+  async function renderJournalMap(keys, activeYear) {
+    const host = document.getElementById("tl-map");
+    if (!host || !window.d3 || !window.topojson) return;
+    if (!keys.length) { host.hidden = true; host.innerHTML = ""; return; }
+    host.hidden = false;
+    const { world, coords } = mapState || await loadMapGeo();
+    const pts = [];
+    for (const k of keys) {
+      let c = coords[k];
+      if (!c && k.startsWith("places/")) {
+        const p = Store.places().find((x) => "places/" + x.id === k);
+        if (p) c = [p.lon, p.lat];
+      }
+      if (c) pts.push({ key: k, name: plainName(k), c });
+    }
+    const W = 960, H = 400;
+    const title = activeYear === "all" ? "All years" : activeYear;
+    host.innerHTML = `<div class="tl-map-head"><span>${title}</span><em>${pts.length} ${pts.length === 1 ? "pin" : "pins"}</em></div>`;
+    const svg = d3.select(host).append("svg").attr("class", "tl-map-svg").attr("viewBox", `0 0 ${W} ${H}`);
+    const proj = d3.geoNaturalEarth1().fitExtent([[12, 10], [W - 12, H - 10]], { type: "Sphere" });
+    const path = d3.geoPath(proj);
+    svg.append("path").datum({ type: "Sphere" }).attr("class", "tl-map-ocean").attr("d", path);
+    const land = topojson.feature(world, world.objects.countries).features;
+    svg.append("g").selectAll("path").data(land).join("path").attr("class", "tl-map-land").attr("d", path);
+    const pinG = svg.append("g").selectAll("g.tl-pin").data(pts).join("g")
+      .attr("class", "tl-pin")
+      .attr("transform", (d) => `translate(${proj(d.c)})`);
+    pinG.append("circle").attr("class", "tl-pin-halo").attr("r", 10);
+    pinG.append("circle").attr("class", "tl-pin-dot").attr("r", 4.2);
+    pinG.append("title").text((d) => d.name);
+  }
 
   function refreshAll() { renderTimeline(); refreshStats(); }
   renderPicked();
