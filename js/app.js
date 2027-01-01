@@ -219,7 +219,19 @@
 
   // View mode: "all" (countries + states + pins), "countries", "states"
   // (US + Indian states only), "parks", or "landmarks". Always opens in "all".
-  let viewMode = "all";
+  // Independent map layers (all on by default), saved per browser.
+  const LAYERS_KEY = "travel-tracker-layers-v1";
+  const LAYER_NAMES = ["countries", "states", "parks", "landmarks", "treks"];
+  const layers = { countries: true, states: true, parks: true, landmarks: true, treks: true };
+  try {
+    const saved = JSON.parse(localStorage.getItem(LAYERS_KEY));
+    if (saved && typeof saved === "object") {
+      for (const k of LAYER_NAMES) if (typeof saved[k] === "boolean") layers[k] = saved[k];
+    }
+  } catch (e) {}
+  const saveLayers = () => localStorage.setItem(LAYERS_KEY, JSON.stringify(layers));
+  const soloLayer = (k) => layers[k] && LAYER_NAMES.filter((x) => layers[x]).length === 1;
+  const noBaseFills = () => !layers.countries && !layers.states;
   // Map mode: "countries" (fills + place pins on top) or "places" (pins
   // only; been-but-no-places regions drawn faintly).
   let mapMode = "countries";
@@ -301,17 +313,19 @@
       // countries (US, India); painting the country polygon too bleeds
       // through lake cutouts and coastline fringes the state shapes don't
       // exactly cover.
-      const cls = viewMode === "parks" || viewMode === "landmarks" || viewMode === "states" ? "status-none"
-        : viewMode === "treks" ? "status-none"
-        : viewMode === "all" && window.SUBDIVIDED[n] ? "status-none"
+      // When both Countries and States are on, let subdivided countries
+      // (US, India) be painted by their state polygons instead of bleeding
+      // underneath. If States is off, show the country's aggregate fill.
+      const cls = !layers.countries ? "status-none"
+        : layers.states && window.SUBDIVIDED[n] ? "status-none"
         : regionClass("countries", n);
       return "country " + cls;
     });
-    // States: colored in All and States views, outline-only in Parks view,
-    // hidden in Countries and Wonders views.
-    const statesEditable = viewMode === "all" || viewMode === "states";
+    // States: colored & editable when States is on; outline-only when Parks
+    // is on without States so US park pins still have state borders.
+    const statesEditable = layers.states;
     statePaths
-      .attr("display", placesMode || statesEditable || viewMode === "parks" ? null : "none")
+      .attr("display", placesMode || statesEditable || layers.parks ? null : "none")
       .attr("class", (d) => "state " +
         (placesMode ? faintClass("states", d.properties.name)
           : statesEditable ? regionClass("states", d.properties.name) : "status-none"));
@@ -333,21 +347,22 @@
       document.getElementById("compare-name").textContent = `${cmp.a} vs ${cmp.b}`;
       document.getElementById("legend-a-name").textContent = cmp.a;
       document.getElementById("legend-b-name").textContent = cmp.b;
-      // Tallies for whatever the current view is showing.
+      // Tallies for the focused layer (or countries when multiple are on).
       const cc = Store.compareCounts();
-      const cat = viewMode === "parks" ? cc.parks
-        : viewMode === "landmarks" ? cc.landmarks
-        : viewMode === "treks" ? cc.treks
+      const cat = soloLayer("parks") ? cc.parks
+        : soloLayer("landmarks") ? cc.landmarks
+        : soloLayer("treks") ? cc.treks
+        : soloLayer("states") ? cc.states
         : cc.countries;
-      const shown = viewMode === "states" ? cc.states : cat;
+      const shown = cat;
       document.getElementById("cmp-count-both").textContent = shown.both;
       document.getElementById("cmp-count-a").textContent = shown.a;
       document.getElementById("cmp-count-b").textContent = shown.b;
       document.getElementById("cmp-unit").textContent =
-        viewMode === "parks" ? "counting national parks"
-        : viewMode === "landmarks" ? "counting wonders"
-        : viewMode === "treks" ? "counting treks"
-        : viewMode === "states" ? "counting US states"
+        soloLayer("parks") ? "counting national parks"
+        : soloLayer("landmarks") ? "counting wonders"
+        : soloLayer("treks") ? "counting treks"
+        : soloLayer("states") ? "counting US states"
         : `counting countries · US states: ${cc.states.both} both, ${cc.states.a} / ${cc.states.b} only`;
     }
     updateStats();
@@ -377,7 +392,7 @@
     svg.selectAll("path.sphere, path.graticule, path.borders, path.coastline").attr("d", path);
     countryPaths.attr("d", path);
     const placesMode = mapMode === "places" && !Store.comparing();
-    if (viewMode !== "countries" || placesMode) statePaths.attr("d", path);
+    if (layers.states || layers.parks || placesMode) statePaths.attr("d", path);
     lakePaths.attr("d", path);
 
     const [cx, cy] = [-projection.rotate()[0], -projection.rotate()[1]];
@@ -395,9 +410,9 @@
     };
 
     // Places mode shows only the parks / wonders you've marked, at any zoom.
-    const showParks = placesMode || viewMode === "parks" || (viewMode === "all" && zoomK >= PARK_ZOOM);
-    const showLandmarks = placesMode || viewMode === "landmarks" || (viewMode === "all" && zoomK >= PARK_ZOOM);
-    const showTreks = viewMode === "treks" || (!Store.comparing() && viewMode === "all" && zoomK >= 2.2);
+    const showParks = placesMode || (layers.parks && (noBaseFills() || zoomK >= PARK_ZOOM));
+    const showLandmarks = placesMode || (layers.landmarks && (noBaseFills() || zoomK >= PARK_ZOOM));
+    const showTreks = layers.treks && (noBaseFills() || (Store.comparing() && soloLayer("treks")) || zoomK >= 2.2);
     treksLayer.attr("display", showTreks ? null : "none");
     if (showTreks) {
       const visibleTreks = [];
@@ -450,7 +465,7 @@
         taken.push([x - 6, y - 6, x + 6, y + 6]);
       }
       trekLabels.each(function (d) {
-        const show = singleSet.has(d) && (viewMode === "treks" || zoomK >= 3.2);
+        const show = singleSet.has(d) && (noBaseFills() || zoomK >= 3.2);
         if (!show) { this.setAttribute("display", "none"); return; }
         const [x, y] = d._tp;
         const w = measureCtx.measureText(d.name).width + 4;
@@ -583,7 +598,7 @@
       }
     }
 
-    const anyCities = viewMode !== "parks" && viewMode !== "landmarks" && zoomK >= CITY_ZOOM[0];
+    const anyCities = (layers.countries || layers.states || layers.treks) && zoomK >= CITY_ZOOM[0];
     if (anyCities || citiesShown) {
       for (const d of citiesByRank) {
         d._p = null;
@@ -661,9 +676,8 @@
   const countrySub = (n) => {
     if (Store.comparing()) return compareSub("countries", n);
     if (mapMode === "places") return placesSub("country", n);
-    if (viewMode === "parks" || viewMode === "landmarks" || viewMode === "states") return "switch to All to edit";
-    if (window.SUBDIVIDED[n] && viewMode === "all") return "Click your states instead";
-    if (viewMode === "treks") return "switch to All to edit";
+    if (!layers.countries) return "turn on Countries to edit";
+    if (window.SUBDIVIDED[n] && layers.states) return "Click your states instead";
     return `${STATUS_LABEL[Store.get("countries", n) || "none"]} · click for places`;
   };
   // "Paris, Nice · click for places": what's pinned inside a region.
@@ -683,8 +697,8 @@
       if (dragMoved || Store.comparing()) return;
       const n = countryName(d);
       if (mapMode !== "places") {
-        if (viewMode === "parks" || viewMode === "landmarks" || viewMode === "states" || viewMode === "treks") return;
-        if (window.SUBDIVIDED[n] && viewMode === "all") return; // states handle it
+        if (!layers.countries) return;
+        if (window.SUBDIVIDED[n] && layers.states) return; // states handle it
       }
       hideTooltip();
       openPanel(n);
@@ -698,7 +712,7 @@
 
   const stateSub = (n) => Store.comparing() ? compareSub("states", n)
     : mapMode === "places" ? placesSub("state", n)
-    : viewMode !== "all" && viewMode !== "states" ? "parks view — switch to All to edit"
+    : !layers.states ? "turn on States to edit"
     : regionTooltip("states", n);
   statePaths
     .on("mousemove", (event, d) => showTooltip(event, flagImg("states", d.properties.name) + d.properties.name, stateSub(d.properties.name)))
@@ -710,7 +724,7 @@
         openPanel(STATE_COUNTRY[d.properties.name]);
         return;
       }
-      if (viewMode !== "all" && viewMode !== "states") return;
+      if (!layers.states) return;
       Store.cycle("states", d.properties.name);
       showTooltip(event, flagImg("states", d.properties.name) + d.properties.name, stateSub(d.properties.name));
       showMarkToast("states", d.properties.name, flagImg("states", d.properties.name) + " " + d.properties.name);
@@ -1041,25 +1055,39 @@
   }
 
   // ---- map mode (countries / places) ----
-  // ---- view toggle ----
+  // ---- layer toggles ----
   const segButtons = document.querySelectorAll("#view-toggle button");
-  function setViewMode(mode) {
-    viewMode = mode;
-    segButtons.forEach((b) => b.classList.toggle("active", b.dataset.mode === mode));
-    if (mode === "countries" || mode === "states") card.classList.remove("open"); // pins are hidden
-    if (mode === "parks" || mode === "landmarks" || mode === "treks") closePanel();
+  function syncLayerButtons() {
+    segButtons.forEach((b) => {
+      const on = !!layers[b.dataset.layer];
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
+  }
+  function applyLayers() {
+    syncLayerButtons();
+    if (!layers.parks && !layers.landmarks && !layers.treks) card.classList.remove("open");
+    if (!layers.countries) closePanel();
+    saveLayers();
     recolor();
     render();
   }
-  segButtons.forEach((b) => { b.onclick = () => setViewMode(b.dataset.mode); });
-  setViewMode("all");
+  segButtons.forEach((b) => {
+    b.onclick = () => {
+      const k = b.dataset.layer;
+      layers[k] = !layers[k];
+      applyLayers();
+    };
+  });
+  syncLayerButtons();
 
   // Deep link from Insights → Treks: index.html#trek=<id>
   if (location.hash.startsWith("#trek=")) {
     const id = location.hash.slice(6);
     const t = trekData.find((x) => x.id === id);
     if (t) {
-      setViewMode("treks");
+      layers.treks = true;
+      applyLayers();
       setTimeout(() => { flyTo(t.head, 6); openCard(t, "treks"); }, 50);
     }
   }

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>My Travels</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌍</text></svg>">
-  <link rel="stylesheet" href="css/style.css?v=35">
+  <link rel="stylesheet" href="css/style.css?v=36">
 </head>
 <body>
   <div class="topbar">
@@ -31,13 +31,12 @@
   <div class="map-tools" id="map-tools">
   </div>
 
-  <div class="seg seg-float" id="view-toggle">
-    <button data-mode="all" class="active">All</button>
-    <button data-mode="countries">Countries</button>
-    <button data-mode="states">States</button>
-    <button data-mode="parks">Parks</button>
-    <button data-mode="landmarks">Wonders</button>
-    <button data-mode="treks">Treks</button>
+  <div class="seg seg-float layer-toggles" id="view-toggle" aria-label="Map layers">
+    <button data-layer="countries" class="active" aria-pressed="true"><span class="lt-check"></span>Countries</button>
+    <button data-layer="states" class="active" aria-pressed="true"><span class="lt-check"></span>States</button>
+    <button data-layer="parks" class="active" aria-pressed="true"><span class="lt-check"></span>Parks</button>
+    <button data-layer="landmarks" class="active" aria-pressed="true"><span class="lt-check"></span>Wonders</button>
+    <button data-layer="treks" class="active" aria-pressed="true"><span class="lt-check"></span>Treks</button>
   </div>
 
   <svg id="globe"></svg>
@@ -148,6 +147,6 @@
   <script src="js/account.js?v=2"></script>
   <script src="js/friends.js?v=4"></script>
   <script src="js/compare.js?v=2"></script>
-  <script src="js/app.js?v=34"></script>
+  <script src="js/app.js?v=35"></script>
 </body>
 </html>

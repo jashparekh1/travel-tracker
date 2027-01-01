@@ -1007,3 +1007,23 @@ body.places-mode .legend .places-only { display: flex; }
 .trek-group:hover circle { fill: #c084fc; }
 .trek-group.done circle { fill: #ec4899; filter: drop-shadow(0 0 5px rgba(236, 72, 153, .75)); }
 .trek-group.done:hover circle { fill: #f472b6; }
+
+/* ---- Dynamic layer toggle chips ---- */
+.layer-toggles button {
+  display: inline-flex; align-items: center; gap: 6px;
+  color: var(--muted); background: rgba(19, 26, 46, .75); opacity: .65;
+  transition: opacity .15s, background .15s, color .15s;
+}
+.layer-toggles button:hover { opacity: .95; }
+.layer-toggles button.active { opacity: 1; background: var(--panel-2); color: var(--text); }
+.layer-toggles .lt-check {
+  width: 8px; height: 8px; border-radius: 50%;
+  border: 1.5px solid #4a5988; background: transparent;
+  transition: background .15s, border-color .15s;
+}
+.layer-toggles button.active .lt-check { background: var(--accent); border-color: var(--accent); }
+.layer-toggles button[data-layer="countries"].active .lt-check { background: var(--visited); border-color: var(--visited); }
+.layer-toggles button[data-layer="states"].active .lt-check { background: var(--lived); border-color: var(--lived); }
+.layer-toggles button[data-layer="parks"].active .lt-check { background: #f87171; border-color: #f87171; }
+.layer-toggles button[data-layer="landmarks"].active .lt-check { background: var(--want); border-color: var(--want); }
+.layer-toggles button[data-layer="treks"].active .lt-check { background: #a855f7; border-color: #a855f7; }
