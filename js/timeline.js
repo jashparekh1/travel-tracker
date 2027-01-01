@@ -200,14 +200,12 @@
       .sort((a, b) => (b === "Undated" ? -1 : a === "Undated" ? 1 : b.localeCompare(a)));
     const datedYears = allYears.filter((y) => y !== "Undated");
     const uniquePlaces = new Set(items.flatMap((it) => it.keys)).size;
-    const datedCount = items.filter((it) => entryFrom(it.e)).length;
 
     const tile = (val, label) => `<div class="tl-stat"><b>${val}</b><span>${label}</span></div>`;
     document.getElementById("stats-timeline").innerHTML = total
       ? tile(total, total === 1 ? "memory logged" : "memories logged") +
         tile(datedYears.length || "—", datedYears.length === 1 ? "year spanned" : "years spanned") +
-        tile(uniquePlaces, uniquePlaces === 1 ? "place tagged" : "places tagged") +
-        tile(datedCount, datedCount === 1 ? "dated entry" : "dated entries")
+        tile(uniquePlaces, uniquePlaces === 1 ? "place tagged" : "places tagged")
       : "";
 
     const filtersEl = document.getElementById("tl-filters");
