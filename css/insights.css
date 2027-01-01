@@ -177,3 +177,43 @@
   .trk-visuals { grid-template-columns: 1fr; }
   .trk-meta a { margin-left: 0; }
 }
+
+/* ---- Global Travel Stats ---- */
+.st-hero {
+  display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
+  background: linear-gradient(135deg, rgba(245, 158, 11, .14), rgba(19, 26, 46, .96));
+  border: 1px solid rgba(245, 158, 11, .45); border-radius: 14px;
+  padding: 18px 20px; margin-bottom: 14px;
+}
+.st-hero-big { font-size: 42px; font-weight: 800; color: var(--visited); line-height: 1; letter-spacing: -.02em; }
+.st-hero-meta { flex: 1; min-width: 220px; }
+.st-hero-title { font-size: 16px; font-weight: 700; color: var(--text); }
+.st-hero-sub { font-size: 13px; color: var(--muted); margin: 3px 0 10px; }
+.st-hero-sub b { color: var(--text); }
+.st-hero-bar { height: 7px; background: #222c4a; border-radius: 4px; overflow: hidden; }
+.st-hero-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--visited), #fbbf24); }
+
+.st-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.st-green b { color: var(--lived); }
+.st-coral b { color: #f87171; }
+.st-blue b { color: var(--want); }
+.st-pink b { color: #f472b6; }
+
+.st-section { margin-bottom: 14px; }
+.st-sec-title { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 10px; font-weight: 600; }
+.st-conts { display: grid; gap: 9px; }
+.st-cont-row { display: grid; grid-template-columns: 140px 1fr 110px; gap: 12px; align-items: center; }
+.st-cont-name { font-size: 13.5px; font-weight: 500; }
+.st-cont-num { font-style: normal; font-size: 12px; color: var(--muted); text-align: right; }
+
+.st-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.st-fact { display: flex; gap: 12px; align-items: flex-start; }
+.st-fact-icon { font-size: 24px; line-height: 1; }
+.st-fact-body { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.st-fact-body span { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.st-fact-body b { font-size: 16px; color: var(--text); }
+.st-fact-body em { font-style: normal; font-size: 12px; color: var(--muted); }
+.st-fact-body em .flag { height: 11px; vertical-align: -1px; margin-right: 3px; }
+@media (max-width: 560px) {
+  .st-cont-row { grid-template-columns: 110px 1fr 84px; gap: 8px; }
+}

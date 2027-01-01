@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>My Travels</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌍</text></svg>">
-  <link rel="stylesheet" href="css/style.css?v=36">
+  <link rel="stylesheet" href="css/style.css?v=37">
 </head>
 <body>
   <div class="topbar">
@@ -15,6 +15,7 @@
     <a href="visited.html">Visited</a>
     <a href="timeline.html">Journal</a>
     <a href="insights.html">Insights</a>
+    <button class="btn" id="btn-search" title="Jump to any place (⌘K or /)">🔍</button>
     <button class="btn" id="btn-friends">Friends</button>
     <button class="btn" id="btn-compare">Compare</button>
     <button class="btn" id="btn-account">Sign in</button>
@@ -59,6 +60,17 @@
     <div class="row"><span class="swatch" style="background: var(--lived)"></span> Only <span id="legend-b-name"></span> <span class="cmp-count" id="cmp-count-b"></span></div>
     <div class="row"><span class="swatch" style="background: var(--land)"></span> Neither</div>
     <div id="cmp-unit"></div>
+  </div>
+
+  <div id="jump-modal" class="modal-backdrop">
+    <div class="jump-box">
+      <div class="jump-input-row">
+        <span class="jump-icon">🔍</span>
+        <input id="jump-input" type="search" autocomplete="off" spellcheck="false" placeholder="Jump to any country, state, park, wonder, trek, or city…">
+        <kbd>Esc</kbd>
+      </div>
+      <div id="jump-results"></div>
+    </div>
   </div>
 
   <div id="compare-modal" class="modal-backdrop">
@@ -147,6 +159,6 @@
   <script src="js/account.js?v=2"></script>
   <script src="js/friends.js?v=4"></script>
   <script src="js/compare.js?v=2"></script>
-  <script src="js/app.js?v=35"></script>
+  <script src="js/app.js?v=36"></script>
 </body>
 </html>

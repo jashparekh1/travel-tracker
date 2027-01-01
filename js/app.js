@@ -1092,6 +1092,158 @@
     }
   }
 
+  // ---- quick jump search (Cmd+K / Ctrl+K / /) ----
+  const jumpModal = document.getElementById("jump-modal");
+  const jumpInput = document.getElementById("jump-input");
+  const jumpResults = document.getElementById("jump-results");
+  let jumpIdx = 0;
+  let jumpMatches = [];
+
+  const featureCentroid = (f) => {
+    const g = f.geometry;
+    if (g.type !== "MultiPolygon") return d3.geoCentroid(f);
+    let best = null, area = -1;
+    for (const poly of g.coordinates) {
+      const pf = { type: "Feature", geometry: { type: "Polygon", coordinates: poly } };
+      const a = d3.geoArea(pf);
+      if (a > area) { area = a; best = pf; }
+    }
+    return d3.geoCentroid(best);
+  };
+  const jumpItems = [].concat(
+    countries.map((f) => {
+      const n = countryName(f);
+      return {
+        kind: "Country", type: "countries", key: n, name: displayName(n),
+        sub: (window.COUNTRY_META[n] || [])[0] || "",
+        icon: flagImg("countries", n) || "🌍",
+        coord: featureCentroid(f), zoom: 3.2,
+      };
+    }),
+    stateFeatures.map((f) => {
+      const n = f.properties.name;
+      const c = STATE_COUNTRY[n] || "";
+      return {
+        kind: c === "India" ? "India state" : "US state", type: "states", key: n, name: n,
+        sub: c ? displayName(c) : "",
+        icon: flagImg("states", n) || "🗺️",
+        coord: featureCentroid(f), zoom: 4.8,
+      };
+    }),
+    window.PARKS.map((p) => ({
+      kind: "Park", type: "parks", key: p.name, name: p.name + " National Park",
+      sub: p.state, icon: "🏞️", coord: [p.lon, p.lat], zoom: 6, item: p,
+    })),
+    window.LANDMARKS.map((l) => ({
+      kind: "Wonder", type: "landmarks", key: l.name, name: l.name,
+      sub: l.place, icon: "⭐", coord: [l.lon, l.lat], zoom: 6, item: l,
+    })),
+    trekData.map((t) => ({
+      kind: "Trek", type: "treks", key: t.id, name: t.name,
+      sub: `${t.region} · ${t.distanceKm} km`, icon: "🥾", coord: t.head, zoom: 7, item: t,
+    })),
+    cities.map((c) => ({
+      kind: "City", type: "city", key: c.name, name: c.name,
+      sub: c.cap ? "Capital city" : "City", icon: "📍", coord: [c.lon, c.lat], zoom: 5,
+    })),
+  );
+
+  function closeJump() {
+    jumpModal.classList.remove("open");
+  }
+  function openJump() {
+    jumpModal.classList.add("open");
+    jumpInput.value = "";
+    renderJump();
+    setTimeout(() => jumpInput.focus(), 10);
+  }
+  function selectJump(hit) {
+    if (!hit) return;
+    closeJump();
+    if (hit.type === "countries") {
+      if (!layers.countries) { layers.countries = true; applyLayers(); }
+      flyTo(hit.coord, hit.zoom);
+      if (!Store.comparing()) openPanel(hit.key);
+    } else if (hit.type === "states") {
+      if (!layers.states) { layers.states = true; applyLayers(); }
+      flyTo(hit.coord, hit.zoom);
+    } else if (hit.type === "parks" || hit.type === "landmarks" || hit.type === "treks") {
+      if (!layers[hit.type]) { layers[hit.type] = true; applyLayers(); }
+      flyTo(hit.coord, hit.zoom);
+      openCard(hit.item, hit.type);
+    } else {
+      flyTo(hit.coord, hit.zoom);
+    }
+  }
+  function renderJump() {
+    const q = jumpInput.value.trim().toLowerCase();
+    jumpMatches = q
+      ? jumpItems.filter((it) =>
+          it.name.toLowerCase().includes(q) || it.sub.toLowerCase().includes(q) || it.kind.toLowerCase().includes(q))
+          .sort((a, b) => (a.name.toLowerCase().startsWith(q) ? 0 : 1) - (b.name.toLowerCase().startsWith(q) ? 0 : 1))
+          .slice(0, 14)
+      : jumpItems.filter((it) => it.type === "treks" || it.type === "countries").slice(0, 10);
+    jumpIdx = 0;
+    jumpResults.innerHTML = "";
+    if (!jumpMatches.length) {
+      jumpResults.innerHTML = `<div class="jump-empty">No matches for “${jumpInput.value.replace(/</g, "&lt;")}”.</div>`;
+      return;
+    }
+    jumpMatches.forEach((it, i) => {
+      const st = it.type !== "city" ? Store.get(it.type, it.key) : null;
+      const row = document.createElement("button");
+      row.type = "button";
+      row.className = "jump-row" + (i === jumpIdx ? " active" : "");
+      row.innerHTML =
+        `<span class="jump-row-icon">${it.icon}</span>` +
+        `<span class="jump-row-main"><b></b><em></em></span>` +
+        (st ? `<span class="jump-st st-${st}"></span>` : "") +
+        `<span class="jump-kind">${it.kind}</span>`;
+      row.querySelector("b").textContent = it.name;
+      row.querySelector("em").textContent = it.sub;
+      row.onmouseenter = () => {
+        jumpIdx = i;
+        jumpResults.querySelectorAll(".jump-row").forEach((el, j) => el.classList.toggle("active", j === i));
+      };
+      row.onclick = () => selectJump(it);
+      jumpResults.appendChild(row);
+    });
+  }
+  jumpInput.addEventListener("input", renderJump);
+  jumpInput.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      jumpIdx = Math.min(jumpMatches.length - 1, jumpIdx + 1);
+      jumpResults.querySelectorAll(".jump-row").forEach((el, j) => el.classList.toggle("active", j === jumpIdx));
+      jumpResults.querySelector(".jump-row.active")?.scrollIntoView({ block: "nearest" });
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      jumpIdx = Math.max(0, jumpIdx - 1);
+      jumpResults.querySelectorAll(".jump-row").forEach((el, j) => el.classList.toggle("active", j === jumpIdx));
+      jumpResults.querySelector(".jump-row.active")?.scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      selectJump(jumpMatches[jumpIdx]);
+    } else if (e.key === "Escape") {
+      closeJump();
+    }
+  });
+  jumpModal.addEventListener("click", (e) => { if (e.target === jumpModal) closeJump(); });
+  document.getElementById("btn-search").onclick = openJump;
+  document.addEventListener("keydown", (e) => {
+    const tag = (e.target && e.target.tagName) || "";
+    const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      jumpModal.classList.contains("open") ? closeJump() : openJump();
+    } else if (e.key === "/" && !typing && !jumpModal.classList.contains("open")) {
+      e.preventDefault();
+      openJump();
+    } else if (e.key === "Escape" && jumpModal.classList.contains("open")) {
+      closeJump();
+    }
+  });
+
   // ---- overflow menu ----
   const menuBtn = document.getElementById("btn-menu");
   const menu = document.getElementById("menu-dropdown");
