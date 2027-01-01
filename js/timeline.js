@@ -235,8 +235,8 @@
     for (const s of segments) (byYear[s.year] = byYear[s.year] || []).push(s);
     const activeYear = window._tlYear || "all";
     const years = allYears.filter((y) => activeYear === "all" || y === activeYear);
-    const visibleKeys = [...new Set(years.flatMap((y) => byYear[y].flatMap((s) => s.keys)))];
-    renderJournalMap(visibleKeys, activeYear);
+    const visibleSegs = years.flatMap((y) => byYear[y]);
+    renderJournalMap(visibleSegs, activeYear);
 
     for (const year of years) {
       const list = byYear[year].sort((a, b) => a.sort.localeCompare(b.sort));
@@ -262,6 +262,7 @@
           : s.contAfter ? `<span class="tl-cont">continues →</span>` : "";
         const row = document.createElement("div");
         row.className = "timeline-entry";
+        row.dataset.keys = s.keys.join("|");
         const chips = s.keys.map((k) => `<span class="tl-chip">${keyLabel(k)}</span>`).join("");
         row.innerHTML =
           `<div class="tl-actions">` +
@@ -343,36 +344,139 @@
     return n;
   }
 
-  async function renderJournalMap(keys, activeYear) {
+  const TYPE_COLOR = {
+    countries: "#f59e0b",
+    states: "#22c55e",
+    parks: "#f87171",
+    landmarks: "#7dd3fc",
+    places: "#60a5fa",
+  };
+  const TYPE_LABEL = {
+    countries: "Country",
+    states: "State",
+    parks: "Park",
+    landmarks: "Wonder",
+    places: "Place",
+  };
+
+  async function renderJournalMap(segs, activeYear) {
     const host = document.getElementById("tl-map");
     if (!host || !window.d3 || !window.topojson) return;
+    // Collect unique keys along with the month labels where each appeared.
+    const meta = new Map();
+    for (const s of segs) {
+      for (const k of s.keys) {
+        if (!meta.has(k)) meta.set(k, new Set());
+        if (s.label) meta.get(k).add(s.label);
+      }
+    }
+    const keys = [...meta.keys()];
     if (!keys.length) { host.hidden = true; host.innerHTML = ""; return; }
     host.hidden = false;
     const { world, coords } = mapState || await loadMapGeo();
     const pts = [];
     for (const k of keys) {
+      const type = k.split("/")[0];
       let c = coords[k];
-      if (!c && k.startsWith("places/")) {
+      if (!c && type === "places") {
         const p = Store.places().find((x) => "places/" + x.id === k);
         if (p) c = [p.lon, p.lat];
       }
-      if (c) pts.push({ key: k, name: plainName(k), c });
+      if (c) {
+        pts.push({
+          key: k,
+          type,
+          color: TYPE_COLOR[type] || "#f59e0b",
+          name: plainName(k),
+          htmlLabel: keyLabel(k),
+          when: [...meta.get(k)].join(", "),
+          c,
+        });
+      }
     }
+    // Legend items only for types actually present in this view.
+    const typesPresent = ["countries", "states", "parks", "landmarks", "places"]
+      .filter((t) => pts.some((p) => p.type === t));
+    const legendHTML = typesPresent
+      .map((t) => `<span class="tl-lg"><i style="background:${TYPE_COLOR[t]}"></i>${TYPE_LABEL[t]}</span>`)
+      .join("");
+
     const W = 960, H = 400;
     const title = activeYear === "all" ? "All years" : activeYear;
-    host.innerHTML = `<div class="tl-map-head"><span>${title}</span><em>${pts.length} ${pts.length === 1 ? "pin" : "pins"}</em></div>`;
-    const svg = d3.select(host).append("svg").attr("class", "tl-map-svg").attr("viewBox", `0 0 ${W} ${H}`);
+    host.innerHTML =
+      `<div class="tl-map-head">` +
+      `<div class="tl-map-title"><span>${title}</span><em>${pts.length} ${pts.length === 1 ? "pin" : "pins"}</em></div>` +
+      `<div class="tl-map-legend">${legendHTML}</div>` +
+      `<div class="tl-map-zoom">` +
+      `<button type="button" data-z="in" title="Zoom in">+</button>` +
+      `<button type="button" data-z="out" title="Zoom out">−</button>` +
+      `<button type="button" data-z="reset" title="Reset view">Reset</button>` +
+      `</div></div>` +
+      `<div class="tl-map-stage"><div class="tl-map-tip" hidden></div></div>`;
+
+    const stage = host.querySelector(".tl-map-stage");
+    const tip = host.querySelector(".tl-map-tip");
+    const svg = d3.select(stage).append("svg").attr("class", "tl-map-svg").attr("viewBox", `0 0 ${W} ${H}`);
+    const g = svg.append("g");
     const proj = d3.geoNaturalEarth1().fitExtent([[12, 10], [W - 12, H - 10]], { type: "Sphere" });
     const path = d3.geoPath(proj);
-    svg.append("path").datum({ type: "Sphere" }).attr("class", "tl-map-ocean").attr("d", path);
+    g.append("path").datum({ type: "Sphere" }).attr("class", "tl-map-ocean").attr("d", path);
     const land = topojson.feature(world, world.objects.countries).features;
-    svg.append("g").selectAll("path").data(land).join("path").attr("class", "tl-map-land").attr("d", path);
-    const pinG = svg.append("g").selectAll("g.tl-pin").data(pts).join("g")
+    g.append("g").selectAll("path").data(land).join("path").attr("class", "tl-map-land").attr("d", path);
+
+    const pinG = g.selectAll("g.tl-pin").data(pts).join("g")
       .attr("class", "tl-pin")
       .attr("transform", (d) => `translate(${proj(d.c)})`);
-    pinG.append("circle").attr("class", "tl-pin-halo").attr("r", 10);
-    pinG.append("circle").attr("class", "tl-pin-dot").attr("r", 4.2);
-    pinG.append("title").text((d) => d.name);
+    pinG.append("circle").attr("class", "tl-pin-halo").attr("r", 10).attr("fill", (d) => d.color);
+    pinG.append("circle").attr("class", "tl-pin-dot").attr("r", 4.5).attr("fill", (d) => d.color);
+
+    // Instant dark hover tooltip positioned inside the map stage.
+    const showTip = (event, d) => {
+      const rect = stage.getBoundingClientRect();
+      tip.innerHTML =
+        `<div class="tl-tip-name">${d.htmlLabel}</div>` +
+        `<div class="tl-tip-sub">${TYPE_LABEL[d.type] || ""}${d.when ? " · " + d.when : ""}</div>`;
+      tip.hidden = false;
+      const x = Math.min(rect.width - 170, Math.max(8, event.clientX - rect.left + 12));
+      const y = Math.max(8, event.clientY - rect.top - 10);
+      tip.style.left = x + "px";
+      tip.style.top = y + "px";
+    };
+    pinG
+      .on("mousemove", showTip)
+      .on("mouseenter", showTip)
+      .on("mouseleave", () => { tip.hidden = true; })
+      .on("click", (event, d) => {
+        event.stopPropagation();
+        const card = [...document.querySelectorAll(".timeline-entry")]
+          .find((el) => (el.dataset.keys || "").split("|").includes(d.key));
+        if (!card) return;
+        card.scrollIntoView({ behavior: "smooth", block: "center" });
+        card.classList.remove("tl-flash");
+        void card.offsetWidth;
+        card.classList.add("tl-flash");
+      });
+
+    // Smooth zoom & pan (1×–12×); keep pins crisp while zoomed in.
+    const zoom = d3.zoom()
+      .scaleExtent([1, 12])
+      .translateExtent([[0, 0], [W, H]])
+      .on("zoom", (event) => {
+        const t = event.transform;
+        g.attr("transform", t);
+        const s = 1 / Math.sqrt(t.k);
+        pinG.attr("transform", (d) => `translate(${proj(d.c)}) scale(${s})`);
+      });
+    svg.call(zoom);
+
+    host.querySelectorAll(".tl-map-zoom button").forEach((btn) => {
+      btn.onclick = () => {
+        const z = btn.dataset.z;
+        if (z === "in") svg.transition().duration(220).call(zoom.scaleBy, 1.8);
+        else if (z === "out") svg.transition().duration(220).call(zoom.scaleBy, 1 / 1.8);
+        else svg.transition().duration(260).call(zoom.transform, d3.zoomIdentity);
+      };
+    });
   }
 
   function refreshAll() { renderTimeline(); refreshStats(); }
