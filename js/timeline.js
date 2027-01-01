@@ -196,23 +196,56 @@
       }
     }
 
+    const allYears = [...new Set(segments.map((s) => s.year))]
+      .sort((a, b) => (b === "Undated" ? -1 : a === "Undated" ? 1 : b.localeCompare(a)));
+    const datedYears = allYears.filter((y) => y !== "Undated");
+    const uniquePlaces = new Set(items.flatMap((it) => it.keys)).size;
+    const datedCount = items.filter((it) => entryFrom(it.e)).length;
+
+    const tile = (val, label) => `<div class="tl-stat"><b>${val}</b><span>${label}</span></div>`;
     document.getElementById("stats-timeline").innerHTML = total
-      ? `<b>${total}</b> ${total === 1 ? "memory" : "memories"} on your timeline.`
-      : "Log where you went and when — it becomes your travel timeline.";
+      ? tile(total, total === 1 ? "memory logged" : "memories logged") +
+        tile(datedYears.length || "—", datedYears.length === 1 ? "year spanned" : "years spanned") +
+        tile(uniquePlaces, uniquePlaces === 1 ? "place tagged" : "places tagged") +
+        tile(datedCount, datedCount === 1 ? "dated entry" : "dated entries")
+      : "";
+
+    const filtersEl = document.getElementById("tl-filters");
+    if (filtersEl) {
+      filtersEl.innerHTML = "";
+      if (allYears.length > 1) {
+        if (window._tlYear && window._tlYear !== "all" && !allYears.includes(window._tlYear)) window._tlYear = "all";
+        const activeYear = window._tlYear || "all";
+        const mk = (val, text) => {
+          const b = document.createElement("button");
+          b.textContent = text;
+          b.className = val === activeYear ? "active" : "";
+          b.onclick = () => { window._tlYear = val; renderTimeline(); };
+          filtersEl.appendChild(b);
+        };
+        mk("all", "All years");
+        allYears.forEach((y) => mk(y, y));
+      }
+    }
+
+    if (!total) {
+      root.innerHTML = `<div class="tl-empty">No memories yet — log your first trip above to start your travel timeline.</div>`;
+      return;
+    }
 
     const byYear = {};
     for (const s of segments) (byYear[s.year] = byYear[s.year] || []).push(s);
-    const years = Object.keys(byYear)
-      .sort((a, b) => (b === "Undated" ? -1 : a === "Undated" ? 1 : b.localeCompare(a)));
+    const activeYear = window._tlYear || "all";
+    const years = allYears.filter((y) => activeYear === "all" || y === activeYear);
 
     for (const year of years) {
+      const list = byYear[year].sort((a, b) => a.sort.localeCompare(b.sort));
       const h = document.createElement("h2");
       h.className = "tl-year";
-      h.textContent = year;
+      h.innerHTML = `${year} <em>${list.length} ${list.length === 1 ? "memory" : "memories"}</em>`;
       root.appendChild(h);
       const group = document.createElement("div");
       group.className = "tl-group";
-      const list = byYear[year].sort((a, b) => a.sort.localeCompare(b.sort));
       // Group consecutive entries by month label; the label becomes a
       // subheading and every entry sits tabbed beneath it.
       let prevLabel = null;
@@ -229,14 +262,15 @@
           : s.contAfter ? `<span class="tl-cont">continues →</span>` : "";
         const row = document.createElement("div");
         row.className = "timeline-entry";
+        const chips = s.keys.map((k) => `<span class="tl-chip">${keyLabel(k)}</span>`).join("");
         row.innerHTML =
           `<div class="tl-actions">` +
           `<button class="btn small tl-edit" title="Edit this memory">✎</button>` +
           `<button class="btn small tl-del" title="Delete this memory">✕</button>` +
           `</div>` +
-          `<div class="tl-head">` +
-          `<span class="tl-place">${s.keys.map(keyLabel).join(`<span class="tl-sep">·</span>`)}</span>${cont}</div>` +
-          (s.text ? `<div class="tl-text">${s.text.replace(/</g, "&lt;")}</div>` : "");
+          `<div class="tl-head"><div class="tl-chips">${chips}</div>${cont}</div>` +
+          (s.text ? `<div class="tl-text"></div>` : "");
+        if (s.text) row.querySelector(".tl-text").textContent = s.text;
         row.querySelector(".tl-edit").onclick = () =>
           startEdit(s.trip ? { trip: s.trip } : { key: s.key, i: s.i }, s.keys, s.e);
         row.querySelector(".tl-del").onclick = () => {
