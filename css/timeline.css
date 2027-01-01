@@ -32,23 +32,24 @@
 }
 .tl-form-head span { color: var(--muted); font-weight: 400; font-size: 12px; }
 .tl-main .note-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   align-items: center;
 }
-.tl-main .note-row input[list] { grid-column: 1 / -1; }
+.tl-main .note-row input[list] { flex: 1 0 100%; }
 .tl-main .my-picker {
-  display: flex; gap: 8px; flex: none; min-width: 0;
+  display: inline-flex; gap: 6px; flex: 0 0 auto; min-width: 0;
 }
 .tl-main .my-picker select {
-  flex: 1;
-  min-width: 88px;
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 0;
   background: #0d1428;
   border: 1px solid #2b3760;
   border-radius: 10px;
   color: var(--text);
-  padding: 9px 10px;
+  padding: 9px 8px 9px 11px;
   font-size: 13.5px;
   font-family: inherit;
 }
