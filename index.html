@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>My Travels</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌍</text></svg>">
-  <link rel="stylesheet" href="css/style.css?v=37">
+  <link rel="stylesheet" href="css/style.css?v=38">
 </head>
 <body>
   <div class="topbar">
@@ -15,7 +15,6 @@
     <a href="visited.html">Visited</a>
     <a href="timeline.html">Journal</a>
     <a href="insights.html">Insights</a>
-    <button class="btn" id="btn-search" title="Jump to any place (⌘K or /)">🔍</button>
     <button class="btn" id="btn-friends">Friends</button>
     <button class="btn" id="btn-compare">Compare</button>
     <button class="btn" id="btn-account">Sign in</button>
@@ -31,6 +30,10 @@
 
   <div class="map-tools" id="map-tools">
   </div>
+
+  <button class="jump-fab" id="btn-search" type="button" title="Jump to any place (⌘K or /)">
+    <span>🔍</span><b>Search</b><kbd>⌘K</kbd>
+  </button>
 
   <div class="seg seg-float layer-toggles" id="view-toggle" aria-label="Map layers">
     <button data-layer="countries" class="active" aria-pressed="true"><span class="lt-check"></span>Countries</button>
